@@ -28,11 +28,11 @@ jobs:
           test -f index.html
           test -f app.html
           test -f supabase/migrations/20261213000100_amos_initial_schema.sql
-test -f supabase/verify_amos_deployment.sql
-if grep -Eiq '^[[:space:]]*(create|alter|drop|insert|update|delete|truncate)[[:space:]]' supabase/verify_amos_deployment.sql; then
-  echo "Deployment verification query must remain read-only."
-  exit 1
-fi
+          test -f supabase/verify_amos_deployment.sql
+          if grep -Eiq '^[[:space:]]*(create|alter|drop|insert|update|delete|truncate)[[:space:]]' supabase/verify_amos_deployment.sql; then
+            echo "Deployment verification query must remain read-only."
+            exit 1
+          fi
           grep -q "https://gmzssowawzwctrwpeohq.supabase.co" app.html
           echo "Repository files and Supabase project URL are present."
 
