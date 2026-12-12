@@ -30,6 +30,9 @@ jobs:
           grep -q "https://gmzssowawzwctrwpeohq.supabase.co" app.html
           echo "Repository files and Supabase project URL are present."
 
+      - name: Run AMOS Doctor security and readiness checks
+        run: node scripts/amos-doctor.mjs
+
       - name: Check public learning hub
         run: |
           curl --fail --silent --show-error --location --retry 3 --retry-delay 5 \
