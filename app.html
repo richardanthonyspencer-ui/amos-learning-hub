@@ -89,14 +89,19 @@
 <footer class="footer">AMOS · Agentic Angels<br>Private access is enforced by Supabase authentication and database row-level security. This page contains no service-role key.</footer>
 </main>
 
+<script src="./config.js"></script>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 // These two browser-safe values are supplied by your Supabase project.
 // A publishable/anon key is designed for browser use only when RLS is correctly configured.
-const SUPABASE_URL = 'https://gmzssowawzwctrwpeohq.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'PASTE_SUPABASE_PUBLISHABLE_KEY';
-const configured = SUPABASE_URL.startsWith('https://') && !SUPABASE_URL.includes('PASTE_') && !SUPABASE_PUBLISHABLE_KEY.includes('PASTE_');
+const AMOS_CONFIG = window.AMOS_CONFIG || {};
+const SUPABASE_URL = AMOS_CONFIG.supabaseUrl || '';
+const SUPABASE_PUBLISHABLE_KEY = AMOS_CONFIG.publishableKey || '';
+const configured = /^https:\/\//.test(SUPABASE_URL)
+  && !/PASTE_|YOUR_/i.test(SUPABASE_URL + SUPABASE_PUBLISHABLE_KEY)
+  && SUPABASE_PUBLISHABLE_KEY.length > 30
+  && !/service_role|sb_secret_/i.test(SUPABASE_PUBLISHABLE_KEY);
 const setupWarning = document.getElementById('setupWarning');
 if (!configured) {
   setupWarning.classList.remove('hidden');
