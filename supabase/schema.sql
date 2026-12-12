@@ -46,7 +46,11 @@ revoke all on public.submissions from anon, authenticated;
 
 grant select on public.profiles to authenticated;
 grant select on public.missions to authenticated;
-grant select, insert, update on public.submissions to authenticated;
+-- Revoke any previous table-wide update grant, including on re-runs.
+revoke update on public.submissions from authenticated;
+grant select, insert on public.submissions to authenticated;
+grant update (status, mentor_feedback, reviewed_at, reviewed_by)
+  on public.submissions to authenticated;
 
 create schema if not exists private;
 
