@@ -1,21 +1,49 @@
 # AMOS Agentic Angels Learning Hub
 
-A first, no-cost student-facing prototype for the AMOS cybersecurity and AI learning programme.
+A no-cost pilot learning platform for the AMOS cybersecurity and AI programme.
 
 ## What is included
-- Student welcome page and learning areas.
-- Mission 001: Know Your Mind assessment.
-- Browser-generated text export so a learner can share answers directly with an authorised mentor.
 
-## Privacy and security boundaries
-This is a static website. It does not create student accounts, transmit answers, store assessment submissions on a server, or provide a private mentor dashboard. Assessment answers are assembled in the browser and downloaded as a text file. Do not add personal contact details, passwords, sensitive personal information, or information about third parties.
+- Public welcome page and learning areas.
+- Mission 001: Know Your Mind assessment, with a local text-file download.
+- `app.html`: authenticated student and mentor workspace.
+- Student mission submission and personal submission history.
+- Mentor inbox with review and feedback.
+- `supabase/schema.sql`: database tables, role-aware Row Level Security (RLS), grants and Mission 001 seed data.
+- `SETUP.md`: setup and test instructions.
 
-The repository is public. Never commit student submissions, credentials, private mentor notes, or personal records here.
+## Current deployment state
 
-## Publish with GitHub Pages
-In the repository, open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, select **main** and **/(root)**, then save. Once GitHub finishes publishing, the site will be available at:
+The public website is hosted as a static GitHub Pages site:
 
 https://richardanthonyspencer-ui.github.io/amos-learning-hub/
 
-## Next stage
-A private mentor review area and secure submission workflow require a separate backend with authentication and access controls. GitHub Pages alone cannot provide that. Do not represent this prototype as a secure student management system.
+The secure portal code and database schema are committed, but the private submission service is **not operational until a Supabase project is created, configured and tested**. The portal intentionally shows a configuration notice until its project URL and publishable key are supplied.
+
+## Privacy and security
+
+- The GitHub repository is public. Never commit student submissions, private mentor notes, credentials, database passwords, or service-role/secret keys.
+- The browser app uses only the Supabase publishable key. It must never contain a service-role or secret key.
+- Database access is controlled by Supabase Auth and Postgres Row Level Security policies.
+- Student accounts can submit only their own work and read only their own submissions.
+- Mentor accounts can review submissions and write feedback.
+- Public self-registration and role selection are not provided. Accounts and roles are provisioned by the administrator.
+- Keep student data minimal. Do not collect passwords, addresses, private account details, sensitive personal information, or information about third parties.
+
+This is a small pilot, not a certified school information system. Because the learner is a minor, keep parent/guardian oversight and review retention/deletion arrangements before using real student records.
+
+## Setup
+
+Follow [SETUP.md](SETUP.md) in order. Run [supabase/schema.sql](supabase/schema.sql) in the Supabase SQL Editor, configure the browser-safe project URL and publishable key in `app.html`, provision mentor/student accounts, and assign roles using the instructions.
+
+## Hosting
+
+GitHub Pages serves static files. It does not run private server-side code or provide a database. Supabase supplies authentication and the database; its Row Level Security policies protect submissions.
+
+## Cost and operating limits
+
+Supabase currently lists a Free plan with 500 MB database storage. Free projects pause after one week of inactivity and do not include automatic backups. Keep manual exports of important records and check current pricing/limits before relying on the service.
+
+- [Supabase pricing](https://supabase.com/pricing)
+- [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
+- [GitHub Pages documentation](https://docs.github.com/en/pages)
