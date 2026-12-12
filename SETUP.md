@@ -3,6 +3,7 @@
 ## What has been built
 
 - `app.html`: sign-in page, student Mission 001 submission form, student submission history, mentor inbox and feedback.
+- `config.js`: single public configuration point for the Supabase project URL and browser-safe publishable key.
 - `supabase/migrations/20261213000100_amos_initial_schema.sql`: initial database migration, database tables, role-aware Row Level Security (RLS), restricted mentor update grants and Mission 001 seed record.
 - `supabase/schema.sql`: readable reference copy of the schema.
 - `index.html`: public AMOS welcome page and downloadable assessment remain available.
@@ -21,7 +22,7 @@ Do not create a second Supabase project for this pilot.
 
 ## Important limits
 
-The code is prepared, but the secure service is not live until the database migration has deployed, the browser-safe project URL and publishable key have been configured in `app.html`, and mentor/student accounts and profiles have been provisioned and tested. GitHub Pages is static hosting; it cannot securely store submissions or run private server code. Keep student data minimal and maintain parent/guardian oversight.
+The code is prepared, but the secure service is not live until the database migration has deployed, the browser-safe publishable key has been added to `config.js`, and mentor/student accounts and profiles have been provisioned and tested. GitHub Pages is static hosting; it cannot securely store submissions or run private server code. Keep student data minimal and maintain parent/guardian oversight.
 
 ## Setup sequence
 
@@ -30,11 +31,8 @@ The GitHub integration applies new migration files from `supabase/migrations/` w
 1. In the existing Supabase project, check the GitHub integration's deployment status and logs. Confirm that `20261213000100_amos_initial_schema.sql` completed successfully before continuing. Do not also run the same schema manually in SQL Editor, as that can create migration-history drift.
 
    For a faster, read-only database check, open **SQL Editor**, paste the contents of [`supabase/verify_amos_deployment.sql`](supabase/verify_amos_deployment.sql), and run it. It reports whether the three tables, RLS, policies, mentor helper and published Mission 001 exist, and checks the migration history when that history table is visible. This verification query makes no database changes.
-2. Open **Project Settings → API Keys**. Copy the **Project URL** and the **publishable key**. The project URL is `https://gmzssowawzwctrwpeohq.supabase.co`. Do not copy a secret key.
-3. Replace the two placeholders in `app.html`:
-   - `PASTE_SUPABASE_PROJECT_URL` with the Project URL above.
-   - `PASTE_SUPABASE_PUBLISHABLE_KEY` with the publishable key.
-   Commit the change. These two browser values are expected to be visible; RLS is what protects the data.
+2. Open **Project Settings → API Keys**. Copy the **publishable key**. The project URL is already configured in `config.js` as `https://gmzssowawzwctrwpeohq.supabase.co`. Do not copy a secret key.
+3. Replace `PASTE_SUPABASE_PUBLISHABLE_KEY` in `config.js` with the publishable key, then commit. This key is designed to be public in browser code; database RLS protects student records. Do not add a service-role or `sb_secret_` key.
 4. In Supabase **Authentication → Users**, create the mentor account and the student account. Do not enable open public sign-ups. Use parent/guardian-approved contact details and account arrangements for the minor student.
 5. For each created user, copy the user's UUID from the Users page. In **SQL Editor**, run the two statements below using the real UUIDs and suitable display names:
    ```sql
@@ -71,7 +69,7 @@ This is a small pilot system, not a certified school information system. Do not 
 - **"This account has no AMOS role assigned"**: create its row in `public.profiles` with the correct UUID and role.
 - **Sign-in fails**: check the account exists, password is correct, and the project URL/key are copied correctly.
 - **Submissions fail**: confirm the migration completed and the signed-in user has a profile row.
-- **App says not configured**: check both placeholders in `app.html` have been replaced.
+- **App says not configured**: check that `config.js` contains the publishable key and no placeholder remains.
 
 ## Official security references
 
