@@ -48,3 +48,24 @@ jobs:
             exit 1
           fi
           echo "Supabase REST endpoint is reachable (HTTP $code)."
+
+      - name: Check private portal configuration and JavaScript syntax
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --retry-delay 5 \
+            https://richardanthonyspencer-ui.github.io/amos-learning-hub/app.html \
+            --output /tmp/amos-app.html
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path('/tmp/amos-app.html').read_text()
+          match = re.search(r'<script type="module">(.*?)</script>', html, re.S)
+          if not match:
+              raise SystemExit('Private portal module script was not found.')
+          Path('/tmp/amos-app.mjs').write_text(match.group(1))
+          if 'PASTE_SUPABASE_PUBLISHABLE_KEY' in html:
+              print('NOTICE: private portal is published but awaits the browser-safe Supabase publishable key.')
+          else:
+              print('Private portal publishable-key placeholder is populated.')
+          PY
+          node --check /tmp/amos-app.mjs
+          echo "Private portal is reachable and its JavaScript parses."
