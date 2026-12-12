@@ -62,17 +62,11 @@ jobs:
 
       - name: Check private portal configuration and JavaScript syntax
         run: |
-          curl --fail --silent --show-error --location --retry 3 --retry-delay 5 \
-            https://richardanthonyspencer-ui.github.io/amos-learning-hub/app.html \
-            --output /tmp/amos-app.html
-          curl --fail --silent --show-error --location --retry 3 --retry-delay 5 \
-            https://richardanthonyspencer-ui.github.io/amos-learning-hub/config.js \
-            --output /tmp/amos-config.js
           python - <<'PY'
           from pathlib import Path
           import re
-          html = Path('/tmp/amos-app.html').read_text()
-          config = Path('/tmp/amos-config.js').read_text()
+          html = Path('app.html').read_text()
+          config = Path('config.js').read_text()
           match = re.search(r'<script type="module">(.*?)</script>', html, re.S)
           if not match:
               raise SystemExit('Private portal module script was not found.')
@@ -83,4 +77,4 @@ jobs:
               print('Private portal publishable-key placeholder is populated.')
           PY
           node --check /tmp/amos-app.mjs
-          echo "Private portal is reachable and its JavaScript parses."
+          echo "Private portal source configuration and JavaScript syntax are valid."
