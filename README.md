@@ -12,6 +12,8 @@ A no-cost pilot learning platform for the AMOS cybersecurity and AI programme.
 - `supabase/migrations/20261213000100_amos_initial_schema.sql`: initial database migration, role-aware Row Level Security (RLS), restricted mentor update grants and Mission 001 seed data.
 - `supabase/schema.sql`: readable reference copy of the schema.
 - `SETUP.md`: setup and test instructions.
+- `scripts/amos-doctor.mjs`: dependency-free readiness and security checker for the repository and portal code.
+- `.github/workflows/amos-health-check.yml`: automated checks on relevant pushes and daily.
 
 ## Current deployment state
 
@@ -36,6 +38,16 @@ This is a small pilot, not a certified school information system. Because the le
 ## Setup
 
 Follow [SETUP.md](SETUP.md) in order. The connected Supabase GitHub integration deploys new files in `supabase/migrations/` from `main`; verify the deployment succeeds before configuring the app, provisioning accounts and assigning roles.
+
+## Automated project checks
+
+Run the local checker with Node.js 20 or later:
+
+```bash
+node scripts/amos-doctor.mjs
+```
+
+It checks required files, browser-key safety, RLS and mentor/student policy markers, Mission 001, student submission and mentor feedback code, and JavaScript syntax. A missing publishable key is reported as a readiness notice, not hidden as a passing configuration. GitHub Actions runs the checker automatically and also checks the live public site and Supabase API endpoint. API reachability does not prove that database migrations have been applied; confirm migration status in Supabase before handling real student submissions.
 
 ## Hosting
 
