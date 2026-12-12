@@ -1,0 +1,50 @@
+name: AMOS platform health check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'app.html'
+      - 'supabase/**'
+      - '.github/workflows/amos-health-check.yml'
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-site-and-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify required project files
+        run: |
+          test -f index.html
+          test -f app.html
+          test -f supabase/migrations/20261213000100_amos_initial_schema.sql
+          grep -q "https://gmzssowawzwctrwpeohq.supabase.co" app.html
+          echo "Repository files and Supabase project URL are present."
+
+      - name: Check public learning hub
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --retry-delay 5 \
+            https://richardanthonyspencer-ui.github.io/amos-learning-hub/ \
+            --output /tmp/amos-home.html
+          grep -qi "AMOS" /tmp/amos-home.html
+          echo "Public learning hub is responding."
+
+      - name: Check Supabase API availability
+        run: |
+          code=$(curl --silent --output /tmp/supabase-response.txt --write-out "%{http_code}" \
+            https://gmzssowawzwctrwpeohq.supabase.co/rest/v1/)
+          if [ "$code" != "401" ] && [ "$code" != "200" ]; then
+            echo "Supabase REST endpoint returned HTTP $code"
+            cat /tmp/supabase-response.txt
+            exit 1
+          fi
+          echo "Supabase REST endpoint is reachable (HTTP $code)."
