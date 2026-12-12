@@ -3,7 +3,8 @@
 ## What has been built
 
 - `app.html`: sign-in page, student Mission 001 submission form, student submission history, mentor inbox and feedback.
-- `supabase/schema.sql`: database tables, role-aware Row Level Security (RLS), grants and Mission 001 seed record.
+- `supabase/migrations/20261213000100_amos_initial_schema.sql`: initial database migration, database tables, role-aware Row Level Security (RLS), restricted mentor update grants and Mission 001 seed record.
+- `supabase/schema.sql`: readable reference copy of the schema.
 - `index.html`: public AMOS welcome page and downloadable assessment remain available.
 
 The browser app uses only a Supabase publishable key. It must never contain a Supabase secret/service-role key.
@@ -14,8 +15,10 @@ The code is prepared, but the secure service is **not live until you create and 
 
 ## Setup sequence
 
+The GitHub integration applies new migration files from `supabase/migrations/` when changes reach the configured production branch. Supabase documents that the working directory is `.` when the `supabase/` folder is at the repository root, and that production deploys apply new migrations. See [GitHub integration documentation](https://supabase.com/docs/guides/deployment/branching/github-integration).
+
 1. Create a Supabase account and a new project at https://supabase.com/dashboard. Choose the Free plan. Use a strong unique database password and store it in your password manager. Do not send it in chat.
-2. In the project, open **SQL Editor**, create a new query, paste all of `supabase/schema.sql`, and run it.
+2. The GitHub integration is configured to deploy from `main` with the repository root (`.`) as its working directory. The initial migration is committed at `supabase/migrations/20261213000100_amos_initial_schema.sql`. In the Supabase dashboard, check the GitHub integration's deployment status and logs. Confirm the migration step succeeds before continuing. Do not also run the same schema manually in SQL Editor, as that can create migration-history drift.
 3. Open **Project Settings → API** (or the API Keys page). Copy the **Project URL** and the **publishable key**. Do not copy a secret key.
 4. Edit `app.html` in this repository. Replace:
    - `PASTE_SUPABASE_PROJECT_URL` with the Project URL.
