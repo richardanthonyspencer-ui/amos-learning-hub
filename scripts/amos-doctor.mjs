@@ -45,7 +45,7 @@ for (const pattern of [
   if (pattern.test(migration)) pass('Migration contains required student/mentor access control: ' + pattern);
   else fail('Migration is missing required access-control rule: ' + pattern);
 }
-if (/create policy "student submits own work without mentor fields"[\\s\\S]*?for insert/i.test(migration)) pass('Student submission policy is present.');
+if (migration.includes('create policy "student submits own work without mentor fields"') && migration.includes('for insert to authenticated')) pass('Student submission policy is present.');
 else fail('Student submission insert policy is missing.');
 
 if (/mission-001/.test(migration) && /Know Your Mind/.test(migration)) pass('Mission 001 is seeded.');
