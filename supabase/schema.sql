@@ -91,6 +91,10 @@ create policy "student submits own work without mentor fields"
 on public.submissions for insert to authenticated
 with check (
   student_id = (select auth.uid())
+  and exists (
+    select 1 from public.profiles p
+    where p.user_id = (select auth.uid()) and p.role = 'student'
+  )
   and status = 'submitted'
   and mentor_feedback is null
   and reviewed_at is null
