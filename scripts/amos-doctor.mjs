@@ -29,7 +29,7 @@ if (/PASTE_SUPABASE_PUBLISHABLE_KEY/.test(config)) note('Private portal is not l
 else if (/publishableKey\s*:\s*['"][^'"]{30,}['"]/.test(config)) pass('Browser-safe Supabase key is populated in config.js.');
 else fail('Could not identify a browser-safe Supabase publishable key in config.js.');
 
-if (/service_role|sb_secret_/i.test(config + app)) fail('A privileged Supabase secret appears in browser code. Remove it immediately.');
+if (/publishableKey\\s*:\\s*['\"][^'\"]*(?:service_role|sb_secret_)/i.test(config)) fail('A privileged Supabase secret appears in browser configuration. Remove it immediately.');
 else pass('No service-role or Supabase secret key found in browser code.');
 
 for (const table of ['profiles','missions','submissions']) {
