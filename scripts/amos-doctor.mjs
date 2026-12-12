@@ -17,18 +17,19 @@ const read = path => {
 };
 
 const app = read('app.html');
+const config = read('config.js');
 const home = read('index.html');
 const migration = read('supabase/migrations/20261213000100_amos_initial_schema.sql');
 const setup = read('SETUP.md');
 
-if (app.includes('https://gmzssowawzwctrwpeohq.supabase.co')) pass('Supabase project URL is configured.');
-else fail('Supabase project URL is missing from app.html.');
+if (config.includes('https://gmzssowawzwctrwpeohq.supabase.co')) pass('Supabase project URL is configured in config.js.');
+else fail('Supabase project URL is missing from config.js.');
 
-if (/PASTE_SUPABASE_PUBLISHABLE_KEY/.test(app)) note('Private portal is not live-ready: add the Supabase publishable key (sb_publishable_... or legacy anon key).');
-else if (/SUPABASE_PUBLISHABLE_KEY\s*=\s*['"][^'"]+['"]/.test(app)) pass('Browser-safe Supabase key placeholder is populated.');
-else fail('Could not identify a browser-safe Supabase publishable key.');
+if (/PASTE_SUPABASE_PUBLISHABLE_KEY/.test(config)) note('Private portal is not live-ready: add the Supabase publishable key (sb_publishable_... or legacy anon key) to config.js.');
+else if (/publishableKey\s*:\s*['"][^'"]{30,}['"]/.test(config)) pass('Browser-safe Supabase key is populated in config.js.');
+else fail('Could not identify a browser-safe Supabase publishable key in config.js.');
 
-if (/service_role|sb_secret_/i.test(app)) fail('A privileged Supabase secret appears in browser code. Remove it immediately.');
+if (/service_role|sb_secret_/i.test(config + app)) fail('A privileged Supabase secret appears in browser code. Remove it immediately.');
 else pass('No service-role or Supabase secret key found in browser code.');
 
 for (const table of ['profiles','missions','submissions']) {
