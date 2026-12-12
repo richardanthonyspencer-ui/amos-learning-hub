@@ -95,6 +95,10 @@ with check (
   and mentor_feedback is null
   and reviewed_at is null
   and reviewed_by is null
+  and exists (
+    select 1 from public.missions m
+    where m.slug = mission_slug and m.published = true
+  )
 );
 
 drop policy if exists "mentor reviews submissions" on public.submissions;
