@@ -28,6 +28,8 @@ The code is prepared, but the secure service is not live until the database migr
 The GitHub integration applies new migration files from `supabase/migrations/` when changes reach the configured production branch. The integration is configured for `main` and the repository root (`.`) as its working directory. Supabase documents that production deploys apply new migrations. See [GitHub integration documentation](https://supabase.com/docs/guides/deployment/branching/github-integration).
 
 1. In the existing Supabase project, check the GitHub integration's deployment status and logs. Confirm that `20261213000100_amos_initial_schema.sql` completed successfully before continuing. Do not also run the same schema manually in SQL Editor, as that can create migration-history drift.
+
+   For a faster, read-only database check, open **SQL Editor**, paste the contents of [`supabase/verify_amos_deployment.sql`](supabase/verify_amos_deployment.sql), and run it. It reports whether the three tables, RLS, policies, mentor helper and published Mission 001 exist, and checks the migration history when that history table is visible. This verification query makes no database changes.
 2. Open **Project Settings → API Keys**. Copy the **Project URL** and the **publishable key**. The project URL is `https://gmzssowawzwctrwpeohq.supabase.co`. Do not copy a secret key.
 3. Replace the two placeholders in `app.html`:
    - `PASTE_SUPABASE_PROJECT_URL` with the Project URL above.
