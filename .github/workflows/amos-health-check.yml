@@ -7,6 +7,7 @@ on:
       - 'index.html'
       - 'app.html'
       - 'supabase/**'
+      - 'scripts/**'
       - '.github/workflows/amos-health-check.yml'
   schedule:
     - cron: '17 2 * * *'
