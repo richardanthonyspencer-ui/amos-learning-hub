@@ -9,7 +9,8 @@ A no-cost pilot learning platform for the AMOS cybersecurity and AI programme.
 - `app.html`: authenticated student and mentor workspace.
 - Student mission submission and personal submission history.
 - Mentor inbox with review and feedback.
-- `supabase/schema.sql`: database tables, role-aware Row Level Security (RLS), grants and Mission 001 seed data.
+- `supabase/migrations/20261213000100_amos_initial_schema.sql`: initial database migration, role-aware Row Level Security (RLS), restricted mentor update grants and Mission 001 seed data.
+- `supabase/schema.sql`: readable reference copy of the schema.
 - `SETUP.md`: setup and test instructions.
 
 ## Current deployment state
@@ -18,7 +19,7 @@ The public website is hosted as a static GitHub Pages site:
 
 https://richardanthonyspencer-ui.github.io/amos-learning-hub/
 
-The secure portal code and database schema are committed, but the private submission service is **not operational until a Supabase project is created, configured and tested**. The portal intentionally shows a configuration notice until its project URL and publishable key are supplied.
+The secure portal code and initial migration are committed. The Supabase GitHub integration is enabled for `main`; the database deployment still needs to be verified in Supabase's deployment status. The portal is not operational until the project URL and publishable key are configured, mentor/student accounts and roles are provisioned, and both access paths are tested.
 
 ## Privacy and security
 
@@ -34,7 +35,7 @@ This is a small pilot, not a certified school information system. Because the le
 
 ## Setup
 
-Follow [SETUP.md](SETUP.md) in order. Run [supabase/schema.sql](supabase/schema.sql) in the Supabase SQL Editor, configure the browser-safe project URL and publishable key in `app.html`, provision mentor/student accounts, and assign roles using the instructions.
+Follow [SETUP.md](SETUP.md) in order. The connected Supabase GitHub integration deploys new files in `supabase/migrations/` from `main`; verify the deployment succeeds before configuring the app, provisioning accounts and assigning roles.
 
 ## Hosting
 
