@@ -38,8 +38,9 @@
 <section id="dashboard" class="hidden">
   <div class="row" style="justify-content:space-between">
     <div><div class="eyebrow">Authenticated workspace</div><h1 id="welcomeTitle">AMOS</h1><p id="roleText" class="muted"></p></div>
-    <button id="signOut" class="btn secondary">Sign out</button>
+    <div class="row"><button id="studentPreview" class="btn secondary hidden" type="button">Preview as Student 001</button><button id="exitPreview" class="btn secondary hidden" type="button">Exit student preview</button><button id="signOut" class="btn secondary">Sign out</button></div>
   </div>
+  <div id="previewNotice" class="notice hidden">STUDENT PREVIEW · You are viewing AMOS as Student 001. Nothing you enter here is saved to the database, and no real student records are changed.</div>
   <div id="studentView" class="hidden">
     <div class="card">
       <div class="eyebrow">Mission 001</div><h2>Know Your Mind</h2>
@@ -115,6 +116,8 @@ if (!configured) {
 const supabase = configured ? createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) : null;
 let currentUser = null;
 let currentProfile = null;
+let studentPreviewMode = false;
+let previewSubmissions = [];
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const setStatus = (id, message, isError=false) => {
@@ -138,7 +141,7 @@ document.getElementById('loginForm').addEventListener('submit', async event => {
 
 document.getElementById('signOut').addEventListener('click', async () => {
   if (supabase) await supabase.auth.signOut();
-  currentUser=null; currentProfile=null;
+  currentUser=null; currentProfile=null; studentPreviewMode=false; previewSubmissions=[];
   document.getElementById('dashboard').classList.add('hidden');
   document.getElementById('loginPanel').classList.remove('hidden');
 });
@@ -154,6 +157,10 @@ async function loadWorkspace() {
   document.getElementById('loginPanel').classList.add('hidden');
   document.getElementById('dashboard').classList.remove('hidden');
   document.getElementById('welcomeTitle').textContent='Welcome, '+profile.display_name+'.';
+  studentPreviewMode=false;
+  document.getElementById('studentPreview').classList.toggle('hidden',profile.role!=='mentor');
+  document.getElementById('exitPreview').classList.add('hidden');
+  document.getElementById('previewNotice').classList.add('hidden');
   document.getElementById('roleText').textContent=profile.role==='mentor'?'Mentor access':'Student access';
   if (profile.role==='mentor') {
     document.getElementById('mentorView').classList.remove('hidden');
@@ -166,8 +173,48 @@ async function loadWorkspace() {
   }
 }
 
+document.getElementById('studentPreview').addEventListener('click', () => {
+  if (currentProfile?.role!=='mentor') return;
+  studentPreviewMode=true;
+  document.getElementById('mentorView').classList.add('hidden');
+  document.getElementById('studentView').classList.remove('hidden');
+  document.getElementById('studentPreview').classList.add('hidden');
+  document.getElementById('exitPreview').classList.remove('hidden');
+  document.getElementById('previewNotice').classList.remove('hidden');
+  document.getElementById('welcomeTitle').textContent='Welcome, Student 001.';
+  document.getElementById('roleText').textContent='Student preview · temporary test session';
+  document.getElementById('studentForm').reset();
+  setStatus('studentStatus','Preview mode is active. You can complete the mission form; submitting it will only create a temporary on-screen preview.');
+  renderPreviewSubmissions();
+});
+
+document.getElementById('exitPreview').addEventListener('click', async () => {
+  studentPreviewMode=false;
+  document.getElementById('studentView').classList.add('hidden');
+  document.getElementById('mentorView').classList.remove('hidden');
+  document.getElementById('studentPreview').classList.remove('hidden');
+  document.getElementById('exitPreview').classList.add('hidden');
+  document.getElementById('previewNotice').classList.add('hidden');
+  document.getElementById('welcomeTitle').textContent='Welcome, '+currentProfile.display_name+'.';
+  document.getElementById('roleText').textContent='Mentor access';
+  await loadMentorSubmissions();
+});
+
+function renderPreviewSubmissions() {
+  const host=document.getElementById('mySubmissions');
+  if (!previewSubmissions.length) { host.innerHTML='<p class="muted">No preview submissions yet. Complete Mission 001 above to test the flow.</p>'; return; }
+  host.innerHTML=previewSubmissions.map((item,index)=>'<article class="submission"><strong>mission-001 · Student 001</strong><div class="meta">Temporary preview submission '+(index+1)+'</div><div class="notice">This is a local preview only. It has not been saved or sent to a mentor.</div></article>').join('');
+}
+
 document.getElementById('studentForm').addEventListener('submit', async event => {
   event.preventDefault();
+  if (studentPreviewMode && currentProfile?.role==='mentor') {
+    previewSubmissions.push({createdAt:Date.now()});
+    event.currentTarget.reset();
+    setStatus('studentStatus','Preview complete. Your test submission is shown below for this session only. Nothing was written to Supabase.');
+    renderPreviewSubmissions();
+    return;
+  }
   if (!supabase || !currentUser || currentProfile?.role!=='student') return;
   const form=event.currentTarget;
   const data=new FormData(form);
