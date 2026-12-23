@@ -64,7 +64,7 @@ async function saveProgress(topic, fields){
 }
 window.complete=function(topic){
   originalComplete(topic);
-  if(syncEnabled){saveProgress(topic,{completed:true});notice.textContent="Progress is being saved to your Agentic Angels student record.";}
+  if(syncEnabled){saveProgress(topic,{completed:true});label.textContent=getDone().length+" of 12 topics completed in your student record";notice.textContent="Progress is being saved to your Agentic Angels student record.";}
 };
 window.check=function(topic,correct,message){
   originalCheck(topic,correct,message);
@@ -84,7 +84,7 @@ window.check=function(topic,correct,message){
   if(enrolment?.enrolment_status!=="active"){notice.textContent="Your course enrolment is not active yet. Contact the university administrator.";return;}
   studentId=session.user.id;syncEnabled=true;
   const {data:rows,error}=await client.from("course_progress").select("topic_number,completed,quiz_passed").eq("student_id",studentId).eq("course_slug","AAU-CYB-001");
-  if(!error&&rows){const done=new Set(getDone());rows.forEach(row=>{if(row.completed)done.add(row.topic_number)});localStorage.setItem(KEY,JSON.stringify([...done]));render();}
+  if(!error&&rows){const done=new Set();rows.forEach(row=>{if(row.completed)done.add(row.topic_number)});localStorage.setItem(KEY,JSON.stringify([...done]));render();}
   const total=getDone().length;
   label.textContent=total+" of 12 topics completed in your student record";
   notice.textContent="Signed in. Your topic completions and quiz results are saved to your Agentic Angels University student record.";
