@@ -30,9 +30,21 @@
   <form id="loginForm">
     <label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
     <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
-    <div class="row" style="margin-top:18px"><button class="btn" type="submit">Sign in</button><a href="./index.html">Back to AMOS</a></div>
+    <div class="row" style="margin-top:18px"><button class="btn" type="submit">Sign in</button><button id="forgotPassword" class="btn secondary" type="button">Reset password</button><a href="./index.html">Back to AMOS</a></div>
   </form>
   <p id="loginStatus" class="status" role="status" aria-live="polite"></p>
+</section>
+
+<section id="recoveryPanel" class="card hidden">
+  <div class="eyebrow">Account recovery</div>
+  <h1>Choose a new password.</h1>
+  <p>Enter a new password for your AMOS mentor account. Use at least 10 characters.</p>
+  <form id="passwordUpdateForm">
+    <label for="newPassword">New password</label>
+    <input id="newPassword" type="password" autocomplete="new-password" minlength="10" required>
+    <div class="row" style="margin-top:18px"><button class="btn" type="submit">Save new password</button></div>
+  </form>
+  <p id="recoveryStatus" class="status" role="status" aria-live="polite"></p>
 </section>
 
 <section id="dashboard" class="hidden">
@@ -118,6 +130,7 @@ let currentUser = null;
 let currentProfile = null;
 let studentPreviewMode = false;
 let previewSubmissions = [];
+let recoveryMode = false;
 
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const setStatus = (id, message, isError=false) => {
@@ -138,6 +151,44 @@ document.getElementById('loginForm').addEventListener('submit', async event => {
   currentUser=data.user;
   await loadWorkspace();
 });
+
+document.getElementById('forgotPassword').addEventListener('click', async () => {
+  if (!supabase) return;
+  const email=document.getElementById('email').value.trim();
+  if (!email) { setStatus('loginStatus','Enter your mentor email address first, then select Reset password.',true); return; }
+  setStatus('loginStatus','Sending a password-reset link…');
+  const redirectTo=window.location.origin+window.location.pathname;
+  const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo});
+  if (error) { setStatus('loginStatus','Could not send the reset link: '+error.message,true); return; }
+  setStatus('loginStatus','Reset email sent. Open the newest message and use its link once. It will return to this AMOS page.');
+});
+
+document.getElementById('passwordUpdateForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!supabase || !recoveryMode) return;
+  const password=document.getElementById('newPassword').value;
+  if (password.length<10) { setStatus('recoveryStatus','Use at least 10 characters.',true); return; }
+  setStatus('recoveryStatus','Saving your new password…');
+  const {error}=await supabase.auth.updateUser({password});
+  if (error) { setStatus('recoveryStatus','Password update failed: '+error.message,true); return; }
+  await supabase.auth.signOut();
+  recoveryMode=false;
+  document.getElementById('recoveryPanel').classList.add('hidden');
+  document.getElementById('loginPanel').classList.remove('hidden');
+  document.getElementById('passwordUpdateForm').reset();
+  setStatus('loginStatus','Password updated. Sign in with your mentor email and your new password.');
+});
+
+if (supabase) {
+  supabase.auth.onAuthStateChange((event) => {
+    if (event==='PASSWORD_RECOVERY') {
+      recoveryMode=true;
+      document.getElementById('loginPanel').classList.add('hidden');
+      document.getElementById('dashboard').classList.add('hidden');
+      document.getElementById('recoveryPanel').classList.remove('hidden');
+    }
+  });
+}
 
 document.getElementById('signOut').addEventListener('click', async () => {
   if (supabase) await supabase.auth.signOut();
@@ -283,7 +334,7 @@ async function loadMentorSubmissions() {
 
 if (supabase) {
   const {data:{session}}=await supabase.auth.getSession();
-  if (session?.user) { currentUser=session.user; await loadWorkspace(); }
+  if (session?.user && !recoveryMode) { currentUser=session.user; await loadWorkspace(); }
 }
 </script>
 </body>
