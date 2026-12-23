@@ -89,7 +89,12 @@
 <footer class="footer">AMOS · Agentic Angels<br>Private access is enforced by Supabase authentication and database row-level security. This page contains no service-role key.</footer>
 </main>
 
-<script src="./config.js"></script>
+<script>
+window.AMOS_CONFIG = Object.freeze({
+  supabaseUrl: 'https://gmzssowawzwctrwpeohq.supabase.co',
+  publishableKey: 'sb_publishable_g4yDsUXgWvsjUKShfBd9AQ_kcmAW5Md'
+});
+</script>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
@@ -182,8 +187,7 @@ document.getElementById('studentForm').addEventListener('submit', async event =>
   const {error}=await supabase.from('submissions').insert({
     student_id:currentUser.id,
     mission_slug:'mission-001',
-    answers,
-    status:'submitted'
+    answers
   });
   if (error) { setStatus('studentStatus','Submission failed. Your answers have not been confirmed as saved. Please try again later.',true); return; }
   form.reset();
