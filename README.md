@@ -69,3 +69,8 @@ The first Agentic Angels University course is available at:
 https://richardanthonyspencer-ui.github.io/amos-learning-hub/cybersecurity-course.html
 
 It contains 12 independent topics, self-check quizzes, safe practical activities and a final small-organisation security improvement project. Learning progress is stored in the learner's browser only. It is not an accredited qualification or verified professional certification. OER Commons materials are linked at source; check each item's licence before copying, adapting or redistributing it.
+
+
+## Student Portal
+
+Students register through `app.html`; mentors administer enrolments, student records and progress. Age ranges are stored instead of full dates of birth. See [SETUP.md](SETUP.md) for the student workflow and safety notes.
