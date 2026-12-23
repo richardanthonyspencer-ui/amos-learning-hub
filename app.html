@@ -26,14 +26,27 @@
 <section id="loginPanel" class="card">
   <div class="eyebrow">Private access</div>
   <h1>Welcome back.</h1>
-  <p>Sign in with an account created by the AMOS administrator. Public self-registration is disabled.</p>
+  <p>Student accounts are created here. Agentic Angels University manages enrolment, learning records and feedback.</p>
   <form id="loginForm">
     <label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
     <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
     <div class="row" style="margin-top:18px"><button class="btn" type="submit">Sign in</button><button id="forgotPassword" class="btn secondary" type="button">Reset password</button><a href="./index.html">Back to AMOS</a></div>
   </form>
   <p id="loginStatus" class="status" role="status" aria-live="polite"></p>
+  <div class="notice"><strong>New student?</strong> Register below. Students aged 13–17 are held for administrator review before course access. Students under 13 cannot register through this portal.</div>
+  <form id="signupForm">
+    <h2>Create your student account</h2>
+    <label for="signupName">Your name</label><input id="signupName" maxlength="60" autocomplete="name" required>
+    <label for="signupEmail">Email</label><input id="signupEmail" type="email" autocomplete="email" required>
+    <label for="signupPassword">Password (minimum 10 characters)</label><input id="signupPassword" type="password" minlength="10" autocomplete="new-password" required>
+    <label for="signupAge">Age range</label><select id="signupAge" required><option value="">Choose age range</option><option value="13-15">13–15</option><option value="16-17">16–17</option><option value="18-24">18–24</option><option value="25-34">25–34</option><option value="35+">35+</option></select>
+    <p class="meta">We collect an age range, not your full date of birth. For applicants under 18, access stays pending until an administrator has reviewed the enrolment. Under-13 registration is not available.</p>
+    <div class="row" style="margin-top:18px"><button class="btn" type="submit">Register for Agentic Angels University</button></div>
+  </form>
+  <p id="signupStatus" class="status" role="status" aria-live="polite"></p>
 </section>
+
+<section id="pendingPanel" class="card hidden"><div class="eyebrow">Enrolment review</div><h1>Your application is received.</h1><p id="pendingMessage">Your account is awaiting administrator approval. Course access will appear here once approved.</p><button id="pendingSignOut" class="btn secondary" type="button">Sign out</button></section>
 
 <section id="recoveryPanel" class="card hidden">
   <div class="eyebrow">Account recovery</div>
@@ -54,6 +67,7 @@
   </div>
   <div id="previewNotice" class="notice hidden">STUDENT PREVIEW · You are viewing AMOS as Student 001. Nothing you enter here is saved to the database, and no real student records are changed.</div>
   <div id="studentView" class="hidden">
+    <div class="card"><div class="eyebrow">My university</div><h2>My courses</h2><p>Start your Agentic Angels University learning journey.</p><p><a href="./cybersecurity-course.html">Open Cybersecurity AAU-CYB-001 →</a></p><div id="myCourseProgress" class="meta"></div></div>
     <div class="card">
       <div class="eyebrow">Mission 001</div><h2>Know Your Mind</h2>
       <p>This is a starting point, not an exam. Do not include passwords, private account details, addresses or information about other people.</p>
@@ -96,7 +110,8 @@
     <div class="card"><h2>My submissions</h2><div id="mySubmissions"></div></div>
   </div>
   <div id="mentorView" class="hidden">
-    <div class="card"><div class="eyebrow">Mentor workspace</div><h2>Student submissions</h2><p class="muted">Only mentor accounts can see submissions from all students or write feedback.</p><div id="mentorSubmissions"></div></div>
+    <div class="card"><div class="eyebrow">University administration</div><h2>Student register</h2><p class="muted">Student names, age ranges, enrolment approvals and course progress. Private records are visible only to authorised mentors.</p><div id="studentRegister"></div></div>
+    <div class="card"><div class="eyebrow">Mentor workspace</div><h2>Student submissions</h2><p class="muted">Review student work and provide feedback.</p><div id="mentorSubmissions"></div></div>
   </div>
 </section>
 <footer class="footer">AMOS · Agentic Angels<br>Private access is enforced by Supabase authentication and database row-level security. This page contains no service-role key.</footer>
@@ -198,7 +213,7 @@ document.getElementById('signOut').addEventListener('click', async () => {
 });
 
 async function loadWorkspace() {
-  const {data:profile,error}=await supabase.from('profiles').select('user_id,display_name,role').eq('user_id',currentUser.id).single();
+  const {data:profile,error}=await supabase.from('profiles').select('user_id,display_name,role,age_band,enrolment_status').eq('user_id',currentUser.id).single();
   if (error || !profile) {
     await supabase.auth.signOut();
     setStatus('loginStatus','This account has no AMOS role assigned. Ask the administrator to add it; no access has been granted.',true);
@@ -206,6 +221,19 @@ async function loadWorkspace() {
   }
   currentProfile=profile;
   document.getElementById('loginPanel').classList.add('hidden');
+  if (profile.enrolment_status==='pending') {
+    document.getElementById('dashboard').classList.add('hidden');
+    document.getElementById('pendingPanel').classList.remove('hidden');
+    document.getElementById('pendingMessage').textContent='Your student account is registered, but access is awaiting administrator review. You will be able to sign in and study once your enrolment is approved.';
+    return;
+  }
+  if (profile.enrolment_status==='rejected') {
+    document.getElementById('dashboard').classList.add('hidden');
+    document.getElementById('pendingPanel').classList.remove('hidden');
+    document.getElementById('pendingMessage').textContent='This enrolment is not active. Contact Agentic Angels University for assistance.';
+    return;
+  }
+  document.getElementById('pendingPanel').classList.add('hidden');
   document.getElementById('dashboard').classList.remove('hidden');
   document.getElementById('welcomeTitle').textContent='Welcome, '+profile.display_name+'.';
   studentPreviewMode=false;
@@ -302,6 +330,7 @@ async function loadStudentSubmissions() {
 }
 
 async function loadMentorSubmissions() {
+  await loadStudentRegister();
   const host=document.getElementById('mentorSubmissions');
   host.textContent='Loading submissions…';
   const [{data:items,error},{data:profiles}] = await Promise.all([
@@ -329,6 +358,63 @@ async function loadMentorSubmissions() {
     const status=document.getElementById('feedbackStatus-'+id);
     status.textContent=updateError?'Feedback was not saved. Check permissions and try again.':'Feedback saved.';
     status.classList.toggle('error',!!updateError);
+  }));
+}
+
+document.getElementById('signupForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!supabase) return;
+  const name=document.getElementById('signupName').value.trim();
+  const email=document.getElementById('signupEmail').value.trim();
+  const password=document.getElementById('signupPassword').value;
+  const ageBand=document.getElementById('signupAge').value;
+  if (!name || name.length>60 || password.length<10 || !ageBand) { setStatus('signupStatus','Complete all fields. Passwords must be at least 10 characters.',true); return; }
+  setStatus('signupStatus','Creating your student account…');
+  const {data,error}=await supabase.auth.signUp({email,password,options:{data:{display_name:name,age_band:ageBand},emailRedirectTo:window.location.origin+window.location.pathname}});
+  if (error) { setStatus('signupStatus','Registration could not be completed: '+error.message,true); return; }
+  document.getElementById('signupForm').reset();
+  if (ageBand==='13-15' || ageBand==='16-17') {
+    setStatus('signupStatus','Registration received. Because you are under 18, your account is pending administrator review. If email confirmation is enabled, confirm your email first.');
+  } else if (data.session) {
+    currentUser=data.user; await loadWorkspace();
+    setStatus('signupStatus','Your student account is ready.');
+  } else {
+    setStatus('signupStatus','Registration created. Check your email to confirm your account, then sign in here.');
+  }
+});
+
+document.getElementById('pendingSignOut').addEventListener('click', async () => {
+  if (supabase) await supabase.auth.signOut();
+  currentUser=null; currentProfile=null;
+  document.getElementById('pendingPanel').classList.add('hidden');
+  document.getElementById('loginPanel').classList.remove('hidden');
+});
+
+async function loadStudentRegister() {
+  const host=document.getElementById('studentRegister');
+  host.textContent='Loading student register…';
+  const [{data:students,error},{data:progress}] = await Promise.all([
+    supabase.from('profiles').select('user_id,display_name,role,age_band,enrolment_status,created_at').eq('role','student').order('created_at',{ascending:false}),
+    supabase.from('course_progress').select('student_id,topic_number,completed,quiz_passed')
+  ]);
+  if (error) { host.textContent='Could not load student records. Check mentor permissions.'; return; }
+  const byStudent={};
+  (progress||[]).forEach(p=>{ if(!byStudent[p.student_id]) byStudent[p.student_id]=new Set(); if(p.completed) byStudent[p.student_id].add(p.topic_number); });
+  if (!students?.length) { host.innerHTML='<p class="muted">No student registrations yet.</p>'; return; }
+  host.innerHTML=students.map(st=>{
+    const done=byStudent[st.user_id]?.size||0;
+    const pending=st.enrolment_status==='pending';
+    return '<article class="submission"><strong>'+esc(st.display_name)+'</strong><div class="meta">Age range: '+esc(st.age_band||'Not supplied')+' · Joined: '+esc(formatDate(st.created_at))+' · Cybersecurity: '+done+'/12 topics</div><div class="row"><span class="meta">Status: '+esc(st.enrolment_status)+'</span>'+(pending?'<button class="btn approveStudent" data-id="'+esc(st.user_id)+'" type="button">Approve enrolment</button>':'')+'</div></article>';
+  }).join('');
+  host.querySelectorAll('.approveStudent').forEach(button=>button.addEventListener('click',async()=>{
+    button.disabled=true; button.textContent='Approving…';
+    const id=button.dataset.id;
+    const [{error:profileError},{error:enrolError}]=await Promise.all([
+      supabase.from('profiles').update({enrolment_status:'active'}).eq('user_id',id),
+      supabase.from('course_enrolments').update({enrolment_status:'active'}).eq('student_id',id).eq('course_slug','AAU-CYB-001')
+    ]);
+    if(profileError||enrolError){button.disabled=false;button.textContent='Approve enrolment';host.insertAdjacentHTML('beforeend','<p class="status error">Approval failed. Check database permissions.</p>');return;}
+    await loadStudentRegister();
   }));
 }
 
