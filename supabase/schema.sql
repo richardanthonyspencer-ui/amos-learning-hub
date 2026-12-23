@@ -143,3 +143,10 @@ set title = excluded.title,
 -- values ('AUTH-USER-UUID-HERE', 'Student', 'student');
 --
 -- Do not create a public profile signup route. Only an administrator should assign roles.
+
+
+-- Students may submit only ownership, mission, and answer data.
+-- Status and submitted_at use database defaults; mentor review fields remain mentor-controlled.
+revoke insert on table public.submissions from authenticated;
+grant insert (student_id, mission_slug, answers)
+on table public.submissions to authenticated;
