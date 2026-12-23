@@ -240,7 +240,7 @@ async function loadWorkspace() {
   document.getElementById('studentPreview').classList.toggle('hidden',profile.role!=='mentor');
   document.getElementById('exitPreview').classList.add('hidden');
   document.getElementById('previewNotice').classList.add('hidden');
-  document.getElementById('roleText').textContent=profile.role==='mentor'?'Mentor access':'Student access';
+  document.getElementById('roleText').textContent=profile.role==='mentor'?'University administrator / mentor':('Student access · Age range: '+(profile.age_band||'not recorded'));
   if (profile.role==='mentor') {
     document.getElementById('mentorView').classList.remove('hidden');
     document.getElementById('studentView').classList.add('hidden');
@@ -249,7 +249,17 @@ async function loadWorkspace() {
     document.getElementById('studentView').classList.remove('hidden');
     document.getElementById('mentorView').classList.add('hidden');
     await loadStudentSubmissions();
+    await loadStudentCourseProgress();
   }
+}
+
+async function loadStudentCourseProgress() {
+  const host=document.getElementById('myCourseProgress');
+  const {data,error}=await supabase.from('course_progress').select('topic_number,completed,quiz_passed').eq('student_id',currentUser.id).eq('course_slug','AAU-CYB-001');
+  if(error){host.textContent='Course progress is not available yet.';return;}
+  const done=(data||[]).filter(x=>x.completed).length;
+  const quizzes=(data||[]).filter(x=>x.quiz_passed).length;
+  host.textContent=done+' of 12 topics completed · '+quizzes+' knowledge checks passed';
 }
 
 document.getElementById('studentPreview').addEventListener('click', () => {
