@@ -1,78 +1,83 @@
-# AMOS secure portal: setup guide
+# Agentic Angels University — setup and operating guide
 
-## What has been built
+## Live system
 
-- `app.html`: sign-in page, student Mission 001 submission form, student submission history, mentor inbox and feedback.
-- `config.js`: single public configuration point for the Supabase project URL and browser-safe publishable key.
-- `supabase/migrations/20261213000100_amos_initial_schema.sql`: initial database migration, database tables, role-aware Row Level Security (RLS), restricted mentor update grants and Mission 001 seed record.
-- `supabase/schema.sql`: readable reference copy of the schema.
-- `index.html`: public AMOS welcome page and downloadable assessment remain available.
+- Public university: https://richardanthonyspencer-ui.github.io/amos-learning-hub/
+- Student registration and sign-in: https://richardanthonyspencer-ui.github.io/amos-learning-hub/app.html
+- Cybersecurity course AAU-CYB-001: https://richardanthonyspencer-ui.github.io/amos-learning-hub/cybersecurity-course.html
+- GitHub source: https://github.com/richardanthonyspencer-ui/amos-learning-hub
+- Supabase project: https://supabase.com/dashboard/project/gmzssowawzwctrwpeohq
 
-The browser app uses only a Supabase publishable key. It must never contain a Supabase secret/service-role key.
+## How it works
 
-## Current project
+The public site is branded Agentic Angels University. GitHub Pages hosts the static front end; Supabase provides authentication, the database and row-level security. Students do not need GitHub accounts.
 
-Use the existing Supabase project in the **Agentic-Angels & AMOS** organization:
+The portal now includes:
+- Public student registration with name, email, password and age range.
+- Server-assigned student role. Public signup cannot create a mentor/admin.
+- Age ranges rather than full dates of birth.
+- Students aged 13–17 are placed in pending status for administrator review. Under-13 registration is not offered.
+- Administrator student register with age range, enrolment state and cybersecurity course progress.
+- Administrator approval of pending enrolments.
+- Student workspace, course link, submission history and mentor feedback.
+- Student preview for the administrator.
+- Cybersecurity course progress and passed knowledge checks sync to the student's record when signed in and enrolled.
 
-- Project reference: `gmzssowawzwctrwpeohq`
-- Region: Tokyo (`ap-northeast-1`)
-- Project dashboard: https://supabase.com/dashboard/project/gmzssowawzwctrwpeohq
+## Student experience
 
-Do not create a second Supabase project for this pilot.
+1. Student visits the university homepage and selects Student & Mentor Login.
+2. Student creates an account using their name, email, password and age range.
+3. Adult accounts (18+) are activated automatically after email confirmation if email confirmation is enabled.
+4. Accounts for ages 13–17 are created as pending. The administrator reviews and approves them before course access is enabled.
+5. Student signs in, opens the course and completes the 12 topic modules. Course completion and quiz pass records sync to Supabase.
+6. Student can return on another device and see progress after signing in.
 
-## Important limits
+Students under 13 cannot register through the public portal. Do not create an account for a child under 13 without a separate, lawful parent/guardian process and appropriate safeguards.
 
-The code is prepared, but the secure service is not live until the database migration has deployed, the browser-safe publishable key has been added to `config.js`, and mentor/student accounts and profiles have been provisioned and tested. GitHub Pages is static hosting; it cannot securely store submissions or run private server code. Keep student data minimal and maintain parent/guardian oversight.
+## Administrator experience
 
-## Setup sequence
+Sign in using the existing AMOS mentor account. The mentor workspace includes:
+- Student register: names, age ranges, registration dates, enrolment status and topic completion counts.
+- Approve enrolment: activates a pending student and their AAU-CYB-001 course enrolment.
+- Student submissions: read student work and save mentor feedback.
+- Preview as Student 001: test the student-facing mission form without changing student records.
 
-The GitHub integration applies new migration files from `supabase/migrations/` when changes reach the configured production branch. The integration is configured for `main` and the repository root (`.`) as its working directory. Supabase documents that production deploys apply new migrations. See [GitHub integration documentation](https://supabase.com/docs/guides/deployment/branching/github-integration).
+Never share the mentor account with students. Student roles are assigned by a database trigger and cannot be selected in the signup form.
 
-1. In the existing Supabase project, check the GitHub integration's deployment status and logs. Confirm that `20261213000100_amos_initial_schema.sql` completed successfully before continuing. Do not also run the same schema manually in SQL Editor, as that can create migration-history drift.
+## Course materials
 
-   For a faster, read-only database check, open **SQL Editor**, paste the contents of [`supabase/verify_amos_deployment.sql`](supabase/verify_amos_deployment.sql), and run it. It reports whether the three tables, RLS, policies, mentor helper and published Mission 001 exist, and checks the migration history when that history table is visible. This verification query makes no database changes.
-2. Open **Project Settings → API Keys**. Copy the **publishable key**. The project URL is already configured in `config.js` as `https://gmzssowawzwctrwpeohq.supabase.co`. Do not copy a secret key.
-3. Replace `PASTE_SUPABASE_PUBLISHABLE_KEY` in `config.js` with the publishable key, then commit. This key is designed to be public in browser code; database RLS protects student records. Do not add a service-role or `sb_secret_` key.
-4. In Supabase **Authentication → Users**, create the mentor account and the student account. Do not enable open public sign-ups. Use parent/guardian-approved contact details and account arrangements for the minor student.
-5. For each created user, copy the user's UUID from the Users page. In **SQL Editor**, run the two statements below using the real UUIDs and suitable display names:
-   ```sql
-   insert into public.profiles (user_id, display_name, role)
-   values ('MENTOR-USER-UUID', 'AMOS Mentor', 'mentor');
+Course AAU-CYB-001 is branded and published as an Agentic Angels University course. The course links to OER Commons resources at source. Check each original resource's licence before copying, adapting or redistributing it. The current course is a non-accredited learning course; completion records are not an independently verified professional certification.
 
-   insert into public.profiles (user_id, display_name, role)
-   values ('STUDENT-USER-UUID', 'Student', 'student');
-   ```
-   Never give the student the mentor account. Never let a student choose their own role.
-6. Wait for GitHub Pages to publish, then open:
-   https://richardanthonyspencer-ui.github.io/amos-learning-hub/app.html
-7. Test with the mentor account and student account separately:
-   - Student: submit a test response; confirm it appears in the student's own submission list.
-   - Mentor: confirm the submission appears in the mentor inbox; write feedback and save.
-   - Student: sign back in and confirm the feedback is visible.
-   - Student must not be able to see other students' submissions or access mentor controls.
+## Technical and security notes
 
-## Security design
+- Existing Supabase project reference: gmzssowawzwctrwpeohq, region Tokyo (ap-northeast-1). Do not create a second project for this pilot.
+- Browser code contains only the Supabase publishable key. Never expose a service-role or secret key.
+- RLS is enabled on profiles, missions, submissions, course_enrolments and course_progress.
+- Students can read their own profile, enrolment, submissions and progress. Mentors can read the student register and all course progress.
+- Students can write only their own course progress when their enrolment is active.
+- Mentors alone can approve enrolments and review submissions.
+- Signup creates a profile with role='student' server-side. User-editable metadata is never used to grant mentor privileges.
+- Age range is self-reported. It is not identity or age verification.
+- Under-18 enrolments remain pending for administrator review. Do not treat a checkbox or self-declaration as verified guardian consent.
+- Keep student data minimal. Agree retention and deletion procedures before public launch. Follow applicable privacy, child-safety and education requirements in each country where students enrol.
 
-- No public self-registration or role selection.
-- Profile rows are readable only by their owner or a mentor.
-- Students can insert submissions only for their own authenticated user ID.
-- Students cannot set mentor feedback, review status, reviewer identity or review timestamp when submitting.
-- Students can read only their own submissions.
-- Only a mentor can read all submissions or update feedback.
-- No delete permission is granted to browser users.
-- RLS is enforced by Postgres, not merely by hiding buttons in the page.
+## Deployment
 
-This is a small pilot system, not a certified school information system. Do not collect passwords, addresses, private account details, sensitive information, or third-party information in mission answers. Keep parent/guardian oversight and agree retention/deletion arrangements before using real student records.
+GitHub Pages publishes commits from the main branch. The Supabase schema migration is recorded in `supabase/migrations/20261223113000_amos_lms_student_registration_and_progress.sql`. The database changes have also been applied to the existing Supabase project and verified by checking the new tables, columns and RLS policies.
 
-## Troubleshooting
+After future changes, check the repository's Actions tab and test the live site. A successful GitHub commit is not proof that Pages has finished deploying.
 
-- **"This account has no AMOS role assigned"**: create its row in `public.profiles` with the correct UUID and role.
-- **Sign-in fails**: check the account exists, password is correct, and the project URL/key are copied correctly.
-- **Submissions fail**: confirm the migration completed and the signed-in user has a profile row.
-- **App says not configured**: check that `config.js` contains the publishable key and no placeholder remains.
+## Known follow-up
 
-## Official security references
+- Verify the live registration flow with a controlled test email account.
+- Configure a custom SMTP provider if branded authentication emails are required. Supabase Free plan default SMTP may not allow custom auth email templates.
+- Enable Supabase leaked-password protection in Authentication settings.
+- Before enrolling minors, implement and document a parent/guardian approval process appropriate to the relevant jurisdiction.
+- Test the live portal with separate student and mentor accounts before inviting the public.
 
-- [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
-- [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
-- [Supabase pricing](https://supabase.com/pricing)
+## Official references
+
+- Supabase authentication: https://supabase.com/docs/guides/auth
+- Supabase row-level security: https://supabase.com/docs/guides/database/postgres/row-level-security
+- Supabase security checklist: https://supabase.com/docs/guides/deployment/going-into-prod
+- OER Commons cybersecurity collection: https://oercommons.org/browse?f.keyword=cybersecurity
