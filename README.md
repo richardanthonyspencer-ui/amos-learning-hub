@@ -3,6 +3,7 @@
 A no-cost pilot learning platform for the AMOS cybersecurity and AI programme.
 
 ## What is included
+- `cybersecurity-course.html`: free Cybersecurity course (AAU-CYB-001) with 12 independent topic modules, lessons, safe practice activities, knowledge checks and local progress tracking.
 
 - Public welcome page and learning areas.
 - Mission 001: Know Your Mind assessment, with a local text-file download.
@@ -60,3 +61,11 @@ Supabase currently lists a Free plan with 500 MB database storage. Free projects
 - [Supabase pricing](https://supabase.com/pricing)
 - [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
 - [GitHub Pages documentation](https://docs.github.com/en/pages)
+
+## Cybersecurity course
+
+The first Agentic Angels University course is available at:
+
+https://richardanthonyspencer-ui.github.io/amos-learning-hub/cybersecurity-course.html
+
+It contains 12 independent topics, self-check quizzes, safe practical activities and a final small-organisation security improvement project. Learning progress is stored in the learner's browser only. It is not an accredited qualification or verified professional certification. OER Commons materials are linked at source; check each item's licence before copying, adapting or redistributing it.
