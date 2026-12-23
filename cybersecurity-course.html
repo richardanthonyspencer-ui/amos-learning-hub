@@ -14,7 +14,7 @@
 <header class="top"><div class="brand">AGENTIC ANGELS <small>UNIVERSITY · OPEN LEARNING</small></div><a class="back" href="index.html">← University home</a></header>
 <section class="hero"><div class="eyebrow">Course AAU-CYB-001 · Free · Self-paced</div><h1>Cybersecurity</h1><p class="lead">Learn how to protect devices, accounts, networks and information. Start with the fundamentals, practise in safe environments, and finish with a practical security plan.</p><span class="tag">Beginner friendly</span><span class="tag">12 independent topic modules</span><span class="tag">No course fee</span></section>
 <div class="stats"><div class="card"><strong>12</strong><span class="muted">Topic modules</span></div><div class="card"><strong>Self-paced</strong><span class="muted">Learn on your schedule</span></div><div class="card"><strong>80%</strong><span class="muted">Suggested quiz pass mark</span></div></div>
-<div class="card" style="margin-top:14px"><strong>Your course progress</strong><div class="progress"><span id="progressbar"></span></div><span class="muted" id="progresslabel">0 of 12 topics completed on this device</span><p class="muted" style="font-size:.85rem">Progress is saved in this browser only. It is not an official student record and will not follow you to another device.</p></div>
+<div class="card" style="margin-top:14px"><strong>Your course progress</strong><div class="progress"><span id="progressbar"></span></div><span class="muted" id="progresslabel">0 of 12 topics completed</span><p class="muted" id="courseAccountNotice" style="font-size:.9rem">Sign in through <a href="./app.html">Agentic Angels University</a> to save progress to your student record. You can read the course without an account.</p></div>
 <div class="notice" style="margin-top:16px"><strong>Safety rule:</strong> Practise only on systems you own or have explicit permission to test. Use the supplied scenarios and lab data. Never scan, access, disrupt or test someone else's systems.</div>
 <div class="layout">
 <aside class="side card"><strong>Course topics</strong><nav id="topicnav">
@@ -37,6 +37,7 @@
 </div></div>
 <footer class="footer">Agentic Angels University · Course AAU-CYB-001 · Learning materials curated from OER Commons. Original resources remain the property of their authors and are linked at source. Check each item's licence before copying, adapting or redistributing it. Educational content is not a substitute for professional security advice or legal advice.</footer>
 </main>
+<script src="./config.js"></script>
 <script>
 const KEY='aau-cyb-001-completed-v1';
 function getDone(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}}
@@ -44,4 +45,48 @@ function render(){const d=getDone();document.getElementById('progressbar').style
 function complete(n){const d=getDone();if(!d.includes(n))d.push(n);localStorage.setItem(KEY,JSON.stringify(d));render()}
 function check(n,correct,msg){const selected=document.querySelector('input[name="q'+n+'"]:checked');const f=document.getElementById('f'+n);if(!selected){f.textContent='Choose an answer first.';return}f.textContent=selected.value===correct?msg:'Not quite. Review the lesson and try again.';f.style.color=selected.value===correct?'var(--green)':'#f0b47b'}
 render();
+window.complete=complete;
+window.check=check;
+</script>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const cfg=window.AMOS_CONFIG||{};
+let client=null, studentId=null, syncEnabled=false;
+const notice=document.getElementById("courseAccountNotice");
+const label=document.getElementById("progresslabel");
+const originalComplete=window.complete;
+const originalCheck=window.check;
+async function saveProgress(topic, fields){
+  if(!client||!studentId||!syncEnabled)return;
+  const row={student_id:studentId,course_slug:"AAU-CYB-001",topic_number:topic,...fields,updated_at:new Date().toISOString()};
+  const {error}=await client.from("course_progress").upsert(row,{onConflict:"student_id,course_slug,topic_number"});
+  if(error){notice.textContent="Your browser shows local progress, but the student record could not be updated. Please contact the university administrator.";}
+}
+window.complete=function(topic){
+  originalComplete(topic);
+  if(syncEnabled){saveProgress(topic,{completed:true});notice.textContent="Progress is being saved to your Agentic Angels student record.";}
+};
+window.check=function(topic,correct,message){
+  originalCheck(topic,correct,message);
+  const feedback=document.getElementById("f"+topic);
+  if(feedback&&feedback.textContent.startsWith("Correct."))saveProgress(topic,{quiz_passed:true});
+};
+(async()=>{
+  if(!cfg.supabaseUrl||!cfg.publishableKey){notice.textContent="Student progress sync is not configured. Contact the university administrator.";return;}
+  client=createClient(cfg.supabaseUrl,cfg.publishableKey);
+  const {data:{session}}=await client.auth.getSession();
+  if(!session?.user){notice.innerHTML='You are viewing the open course. <a href="./app.html">Sign in or register</a> to save your progress to your student record.';return;}
+  const {data:profile}=await client.from("profiles").select("role,enrolment_status").eq("user_id",session.user.id).maybeSingle();
+  if(!profile){notice.innerHTML='This account has no university student profile. <a href="./app.html">Return to the portal</a>.';return;}
+  if(profile.enrolment_status!=="active"){notice.textContent="Your enrolment is awaiting university approval. You can read the material, but progress will not be added to your official record yet.";return;}
+  if(profile.role!=="student"){notice.textContent="Administrator preview mode. Course progress will not be written to a student record.";return;}
+  const {data:enrolment}=await client.from("course_enrolments").select("enrolment_status").eq("student_id",session.user.id).eq("course_slug","AAU-CYB-001").maybeSingle();
+  if(enrolment?.enrolment_status!=="active"){notice.textContent="Your course enrolment is not active yet. Contact the university administrator.";return;}
+  studentId=session.user.id;syncEnabled=true;
+  const {data:rows,error}=await client.from("course_progress").select("topic_number,completed,quiz_passed").eq("student_id",studentId).eq("course_slug","AAU-CYB-001");
+  if(!error&&rows){const done=new Set(getDone());rows.forEach(row=>{if(row.completed)done.add(row.topic_number)});localStorage.setItem(KEY,JSON.stringify([...done]));render();}
+  const total=getDone().length;
+  label.textContent=total+" of 12 topics completed in your student record";
+  notice.textContent="Signed in. Your topic completions and quiz results are saved to your Agentic Angels University student record.";
+})();
 </script></body></html>
